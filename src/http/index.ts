@@ -34,6 +34,13 @@ const transform: AxiosTransform = {
     if (!isUrlStr && apiUrl && isString(apiUrl)) {
       config.url = `${apiUrl}${config.url}`
     }
+
+    // FormData 请求体不参与 data/params 合并：FormData 没有可枚举自有属性，
+    // 继续走下方逻辑会被 params 覆盖；URL 前缀已在上方处理完毕。
+    if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+      return config
+    }
+
     const params = config.params || {}
     const data = config.data || false
     if (config.method?.toUpperCase() === RequestEnum.GET) {

@@ -27,8 +27,8 @@ export enum ContentTypeEnum {
   JSON = 'application/json;charset=UTF-8',
   // json
   TEXT = 'text/plain;charset=UTF-8',
-  // form-data 一般配合 qs
+  // x-www-form-urlencoded：HTML 表单默认编码，一般配合 qs 序列化
   FORM_URLENCODED = 'application/x-www-form-urlencoded;charset=UTF-8',
-  // form-data 上传
+  // multipart/form-data：含文件上传时使用，一般配合 FormData（boundary 由浏览器自动生成）
   FORM_DATA = 'multipart/form-data;charset=UTF-8'
 }

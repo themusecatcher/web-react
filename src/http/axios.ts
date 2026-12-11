@@ -3,14 +3,14 @@ import type { AxiosRequestConfig, AxiosInstance, AxiosResponse, InternalAxiosReq
 import axios from 'axios'
 import { AxiosCanceler } from './axiosCancel'
 import { isFunction } from 'utils/is'
-import { cloneDeep } from 'lodash-es'
+import { cloneDeepWith } from 'lodash-es'
 
 import type { RequestOptions, CreateAxiosOptions, Result, UploadFileParams } from './types'
 
 export * from './axiosTransform'
 
 /**
- * @description:  axios模块
+ * @description: axios 模块
  */
 export class VAxios {
   private axiosInstance: AxiosInstance
@@ -27,7 +27,7 @@ export class VAxios {
   }
 
   /**
-   * @description: 重新配置axios
+   * @description: 重新配置 axios
    */
   configAxios(config: CreateAxiosOptions) {
     if (!this.axiosInstance) {
@@ -40,7 +40,7 @@ export class VAxios {
   }
 
   /**
-   * @description: 设置通用header
+   * @description: 设置通用 header
    */
   setHeader(headers: any): void {
     if (!this.axiosInstance) {
@@ -50,7 +50,7 @@ export class VAxios {
   }
 
   /**
-   * @description:  创建axios实例
+   * @description: 创建 axios 实例
    */
   private createAxios(config: CreateAxiosOptions): void {
     this.axiosInstance = axios.create(config)
@@ -63,45 +63,59 @@ export class VAxios {
   }
 
   /**
-   * @description:  文件上传
+   * @description: 文件上传（multipart/form-data）
+   * 通过 this.request 发送，复用 URL 前缀、RequestOptions、拦截器等正常请求管线
    */
-  uploadFile<T = any>(config: AxiosRequestConfig, params: UploadFileParams) {
-    const formData = new window.FormData()
-    const customFilename = params.name || 'file'
+  uploadFile<T = any>(config: AxiosRequestConfig, params: UploadFileParams, options?: RequestOptions) {
+    const formData = new FormData()
+    const fieldName = params.name || 'file'
+    const files = Array.isArray(params.file) ? params.file : [params.file]
 
-    if (params.filename) {
-      formData.append(customFilename, params.file, params.filename)
-    } else {
-      formData.append(customFilename, params.file)
-    }
+    files.forEach((file) => {
+      if (params.filename && files.length === 1) {
+        formData.append(fieldName, file, params.filename)
+      } else {
+        formData.append(fieldName, file)
+      }
+    })
 
-    if (params.data) {
-      Object.keys(params.data).forEach((key) => {
-        const value = params.data![key]
+    const extraData = params.data
+    if (extraData) {
+      Object.keys(extraData).forEach((key) => {
+        const value = extraData[key]
+        if (value === undefined || value === null) {
+          return
+        }
         if (Array.isArray(value)) {
           value.forEach((item) => {
-            formData.append(`${key}[]`, item)
+            if (item !== undefined && item !== null) {
+              formData.append(`${key}[]`, item)
+            }
           })
           return
         }
 
-        formData.append(key, params.data![key])
+        formData.append(key, value)
       })
     }
 
-    return this.axiosInstance.request<T>({
-      method: 'POST',
-      data: formData,
-      ...config,
-      headers: {
-        // FormData 的 Content-Type 必须由浏览器自动生成（带 boundary）：
-        // createAxios 注入的默认头是 application/json，而 axios 1.x 的 transformRequest
-        // 命中 JSON 头时会把 FormData 序列化成 JSON（File/Blob 变成空对象，文件内容丢失）；
-        // 置为 false 可让 axios 删除该头，交由浏览器按 FormData 自动补齐 multipart + boundary
-        'Content-Type': false,
-        ...(config.headers as Recordable)
-      }
-    })
+    return this.request<T>(
+      {
+        ...config,
+        method: 'POST',
+        data: formData,
+        headers: {
+          ...(config.headers as Recordable),
+          // FormData 的 Content-Type 必须由浏览器自动生成（带 boundary）：
+          // createAxios 注入的默认头是 application/json，而 axios 1.x 的 transformRequest
+          // 命中 JSON 头时会把 FormData 序列化成 JSON（File/Blob 变成空对象，文件内容丢失）；
+          // 置为 false 可让 axios 删除该头，交由浏览器按 FormData 自动补齐 multipart + boundary。
+          // 放在展开之后，确保调用方传入的 Content-Type 不会覆盖该安全默认值。
+          'Content-Type': false
+        }
+      },
+      options
+    )
   }
 
   get<T = any>(config: AxiosRequestConfig, options?: RequestOptions): Promise<T> {
@@ -113,9 +127,18 @@ export class VAxios {
   }
 
   /**
-   * @description:   请求方法*/
+   * @description: 请求方法*/
   request<T = any>(config: AxiosRequestConfig, options?: RequestOptions): Promise<T> {
-    let conf: AxiosRequestConfig = cloneDeep(config)
+    // FormData / Blob / File 不能被深拷贝：lodash cloneDeep 会把 FormData 变成普通空对象，
+    // File/Blob 也会丢失内部状态。这里用 cloneDeepWith 原样保留，其余配置仍深拷贝。
+    let conf: AxiosRequestConfig = cloneDeepWith(config, (value) => {
+      if (typeof FormData !== 'undefined' && value instanceof FormData) {
+        return value
+      }
+      if (typeof Blob !== 'undefined' && value instanceof Blob) {
+        return value
+      }
+    })
     const transform = this.getTransform()
 
     const { requestOptions } = this.options
@@ -127,7 +150,7 @@ export class VAxios {
       conf = beforeRequestHook(conf, opt)
     }
 
-    //这里重新 赋值成最新的配置
+    // 这里重新 赋值成最新的配置
     // @ts-expect-error 追加自定义 requestOptions 属性
     conf.requestOptions = opt
     // console.log(opt)

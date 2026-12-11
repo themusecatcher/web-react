@@ -9,13 +9,13 @@ export interface CreateAxiosOptions extends AxiosRequestConfig {
 
 // 上传文件
 export interface UploadFileParams {
-  // 其他参数
+  // 其他参数（数组按 key[] 追加；嵌套对象不支持）
   data?: Recordable
   // 文件参数接口字段名
   name?: string
-  // 文件
-  file: File | Blob
-  // 文件名称
+  // 文件；支持单文件或文件数组（多文件按同一字段名追加）
+  file: File | Blob | (File | Blob)[]
+  // 文件名称（仅单文件时生效；多文件请使用 File 自带 name）
   filename?: string
   [key: string]: any
 }
