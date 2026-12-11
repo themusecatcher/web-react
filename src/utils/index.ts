@@ -10,11 +10,15 @@ import { warn } from './log'
  *
  * 改为 glob 显式映射：URL 稳定可预期，缺文件时告警并返回空串，构建行为不依赖 Vite 版本。
  *
- * 注意：eager 会把匹配到的图片一并打进产物，请勿在该目录堆放不会被页面使用的临时素材。
+ * 注意：eager 会把匹配到的图片一并打进产物，请勿在该目录堆放不会被页面使用的临时素材；
+ * 该目录只放图片，不要在 glob 里补 query 之外的 .ts/.json 等文件（会被当普通模块导入）。
+ *
+ * 构建期转码：该目录下的 png/jpg 由 vite-imagetools（build/vite/plugin/image.ts）统一转成 WebP，
+ * 这里拿到的已是转码后的 URL，因此不能再加 `?url` 查询——带查询会被插件当作导入指令解析。
+ * svg/gif 与关闭转换时，Vite 仍按普通静态资源处理，default 导出同样是 URL 字符串。
  */
 const imageModules = import.meta.glob<string>('../assets/images/**/*', {
   eager: true,
-  query: '?url',
   import: 'default'
 })
 
@@ -22,7 +26,7 @@ const imageModules = import.meta.glob<string>('../assets/images/**/*', {
  * 根据文件名和类型获取静态资源地址
  *
  * @param {string | number} name 图片文件的名称（不含目录与扩展名），可以是字符串或数字类型
- * @param {string} [type = 'png'] 图片文件的类型（扩展名），默认为 'png'
+ * @param {string} [type = 'png'] 源文件的扩展名（如 png/jpg/svg）；开启构建期转码后，位图产物实际为 webp
  * @returns {string} 返回图片的完整 URL 地址；文件不存在时告警并返回空串（不抛错，避免一张图缺失导致整块视图崩溃）
  */
 export function getImageUrl(name: string | number, type: string = 'png'): string {

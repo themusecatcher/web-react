@@ -50,21 +50,34 @@ declare global {
   interface ImportMetaEnv extends ViteEnv {}
 
   declare interface ViteEnv {
-    // 仅开发模式定义（vite.config.ts server 配置消费）
-    VITE_PORT?: number
-    VITE_PROXY?: [string, string][]
-    VITE_ENABLE_INSPECT?: boolean
-    // 是否开启 mock（development 为 true，production/analyze 为 false/未定义）
-    VITE_USE_MOCK?: boolean
-    VITE_PUBLIC_PATH: string
+    // 应用信息
     VITE_GLOB_APP_TITLE: string
     VITE_GLOB_APP_SHORT_NAME: string
-    // 仅生产/分析模式定义（createVitePlugins 消费）
+
+    // 服务与路径
+    VITE_PUBLIC_PATH: string
+    // 仅开发模式定义（vite.config.ts 的 server 配置消费）
+    VITE_PORT?: number
+    VITE_PROXY?: [string, string][]
+
+    // 插件开关（仅某模式定义的一项标可选，未定义即视为关闭）
+    // 仅 production/analyze 定义
     VITE_USE_CDN?: boolean
     // 注：运行时支持逗号组合（如 'gzip,brotli' 同时输出两种压缩产物），此处类型仅约束常规单值写法
     VITE_BUILD_COMPRESS?: 'gzip' | 'brotli' | 'none'
     VITE_BUILD_COMPRESS_DELETE_ORIGIN_FILE?: boolean
+    // 构建期图片转码（production/analyze 定义，development 未定义即不转码）
+    VITE_USE_IMAGETOOLS?: boolean
+    VITE_IMAGE_FORMAT?: 'webp' | 'avif'
+    // 有损压缩质量 1-100（wrapperEnv 会转成 number）
+    VITE_IMAGE_QUALITY?: number
+    // 仅开发模式定义
+    VITE_ENABLE_INSPECT?: boolean
+    // development 为 true，production/analyze 为 false
+    VITE_USE_MOCK?: boolean
+    // 仅 analyze 定义
     VITE_ENABLE_ANALYZE?: boolean
+
     // 运行时全局配置（app.config.js 注入，见 utils/env.ts getAppEnvConfig）
     VITE_GLOB_API_URL: string
     VITE_GLOB_API_URL_PREFIX?: string

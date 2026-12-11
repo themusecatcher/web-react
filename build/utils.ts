@@ -32,6 +32,10 @@ export function wrapperEnv(envConf: Recordable): ViteEnv {
     if (envName === 'VITE_PORT') {
       realName = Number(realName)
     }
+    // 图片压缩质量（1-100）
+    if (envName === 'VITE_IMAGE_QUALITY') {
+      realName = Number(realName)
+    }
     if (envName === 'VITE_PROXY') {
       try {
         realName = JSON.parse(realName)
