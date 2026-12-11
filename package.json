@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "vite",
     "push": "sh scripts/push.sh",
-    "build": "run-s clean build-only",
+    "build": "run-s format:check clean build-only",
     "format": "prettier --write src/ build/ tests/ mock/ types/",
     "format:check": "prettier --check src/ build/ tests/ mock/ types/",
     "clean": "rimraf ./dist",
@@ -54,6 +54,7 @@
     "esbuild": "^0.28.2",
     "eslint": "^9.39.1",
     "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "esno": "^4.8.0",
