@@ -129,8 +129,9 @@ export class VAxios {
   /**
    * @description: 请求方法*/
   request<T = any>(config: AxiosRequestConfig, options?: RequestOptions): Promise<T> {
-    // FormData / Blob / File 不能被深拷贝：lodash cloneDeep 会把 FormData 变成普通空对象，
-    // File/Blob 也会丢失内部状态。这里用 cloneDeepWith 原样保留，其余配置仍深拷贝。
+    // FormData / Blob / File 必须按引用保留：深拷贝会丢失文件内容与内部状态。
+    // 实测 lodash cloneDeep 对嵌套的 FormData/Blob 已按引用返回（未知 tag 且父级存在时原样返回），
+    // 此处仍显式兜底，避免未来 lodash 行为变化或调用形态改变时静默损坏上传体。
     let conf: AxiosRequestConfig = cloneDeepWith(config, (value) => {
       if (typeof FormData !== 'undefined' && value instanceof FormData) {
         return value

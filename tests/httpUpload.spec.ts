@@ -42,25 +42,51 @@ describe('http.uploadFile', () => {
     const file = new File(['hello'], 'a.txt', { type: 'text/plain' })
     await http.uploadFile(
       { url: '/upload' },
-      { file, name: 'avatar', data: { id: 1, tags: ['a', 'b'], empty: null } },
+      { file, name: 'avatar', filename: 'avatar.png', data: { id: 1, tags: ['a', 'b'], empty: null } },
       { urlPrefix: '/api' }
     )
 
     // 1. 确实走公开 request 方法，而非直接调用 axios 实例
     expect(requestSpy).toHaveBeenCalledTimes(1)
 
-    // 2. 深拷贝后仍是 FormData（cloneDeepWith 的原样保留分支生效）
+    // 2. 深拷贝后仍是 FormData（按引用保留，未被拷贝破坏）
     const data = captured?.data as FormData
     expect(data).toBeInstanceOf(FormData)
     expect(data.get('id')).toBe('1')
     expect(data.getAll('tags[]')).toEqual(['a', 'b'])
     expect(data.has('empty')).toBe(false)
+    // 单文件时 filename 覆盖 File 自带名称
     expect(data.get('avatar')).toBeInstanceOf(File)
+    expect((data.get('avatar') as File).name).toBe('avatar.png')
 
     // 3. RequestOptions 生效：beforeRequestHook 拼上前缀（不经过 request 管线则仍是 '/upload'）
     expect(captured?.url).toBe('/api/upload')
 
     // 4. Content-Type 为 false：axios 不发送该头，交给浏览器生成 multipart boundary
     expect(captured?.headers.get('Content-Type')).toBe(false)
+  })
+
+  it('多文件按同一字段名追加，filename 仅单文件生效', async () => {
+    let captured: InternalAxiosRequestConfig | undefined
+
+    instance.defaults.adapter = async (config): Promise<AxiosResponse> => {
+      captured = config as InternalAxiosRequestConfig
+      return {
+        data: { code: 200 },
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config: config as InternalAxiosRequestConfig
+      }
+    }
+
+    const first = new File(['a'], 'a.png', { type: 'image/png' })
+    const second = new File(['b'], 'b.png', { type: 'image/png' })
+    await http.uploadFile({ url: '/upload' }, { file: [first, second], name: 'files', filename: 'ignored.png' })
+
+    const data = captured?.data as FormData
+    expect(data.getAll('files')).toHaveLength(2)
+    // 多文件时忽略 filename，沿用 File 自带 name
+    expect((data.get('files') as File).name).toBe('a.png')
   })
 })
