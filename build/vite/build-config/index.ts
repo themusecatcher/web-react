@@ -5,7 +5,7 @@
  * - 新版本（config-new.ts）：Vite ≥ 8.x，底层打包器 Rolldown，压缩器默认 OXC
  * - 旧版本（config-old.ts）：Vite ≤ 7.x，底层打包器 Rollup，压缩器默认 esbuild
  * - Terser：两套配置中使用 'terser' 压缩时均需安装 `pnpm i terser -D`
- * - Node ≥ 20.19.0（见 package.json engines）
+ * - Node ^22.12.0 || >=24.0.0（见 package.json engines）
  *
  * 使用示例（vite.config.ts）：
  *   import { createBuildConfig } from './build/vite/build-config/index.ts'
