@@ -76,12 +76,12 @@ const transform: AxiosTransform = {
   /**
    * @description: 请求拦截器处理
    */
-  requestInterceptors: (config, options) => {
+  requestInterceptors: (config, _options) => {
     // 请求之前处理 config
     // TODO: 接入登录态后在此读取 token 并注入，参考：
     // if (token && (config as Recordable)?.requestOptions?.withToken !== false) {
-    //   ;(config.headers as Recordable).Authorization = options.authenticationScheme
-    //     ? `${options.authenticationScheme} ${token}`
+    //   ;(config.headers as Recordable).Authorization = _options.authenticationScheme
+    //     ? `${_options.authenticationScheme} ${token}`
     //     : token
     //   ;(config.headers as Recordable)['X-Access-Token'] = token
     // }

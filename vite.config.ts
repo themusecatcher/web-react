@@ -18,6 +18,7 @@ const __APP_INFO__ = {
 
 // https://vitejs.dev/config/
 export default defineConfig(({ command, mode }: ConfigEnv): UserConfig => {
+  // 开发/构建时输出运行命令、mode 与代理配置，便于排查 env 解析问题
   console.log('command:', command)
   console.log('mode:', mode)
   const root = process.cwd()

@@ -1,7 +1,7 @@
-import Mock from 'mockjs'
+// /api/table/list 的假数据：仅在 dev（VITE_USE_MOCK = true）生效，
+// 生产/分析构建把 VITE_USE_MOCK 置为 false，不会把这些数据带进产物。
 import { resultSuccess, doCustomTimes } from '../util'
 
-const Random = Mock.Random
 const tableList = (pageSize: number) => {
   const result: any[] = []
   doCustomTimes(pageSize, () => {

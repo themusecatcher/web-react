@@ -60,7 +60,8 @@ declare global {
     VITE_PORT?: number
     VITE_PROXY?: [string, string][]
 
-    // 插件开关（仅某模式定义的一项标可选，未定义即视为关闭）
+    // 插件开关：仅部分 mode 定义，未定义即视为关闭。
+    // 例外：VITE_IMAGE_FORMAT / VITE_IMAGE_QUALITY 仅在 VITE_USE_IMAGETOOLS 开启时读取，未定义分别回落 webp / 82
     // 仅 production/analyze 定义
     VITE_USE_CDN?: boolean
     // 注：运行时支持逗号组合（如 'gzip,brotli' 同时输出两种压缩产物），此处类型仅约束常规单值写法
