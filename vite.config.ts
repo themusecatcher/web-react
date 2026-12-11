@@ -57,14 +57,18 @@ export default defineConfig(({ command, mode }: ConfigEnv): UserConfig => {
             // `theme-color` is global variables fields name
             // 'theme-color': '#ff6900'
           },
-          javascriptEnabled: true,
-          additionalData: `@import "less/global.less";`
+          javascriptEnabled: true
+          // 不再经 additionalData 注入 global.less：该文件会产出 CSS（reset/body/a/工具类），
+          // 注入后被复制进每个 less 块，且在 CSS Module 中类名会被哈希（.mt10 变成 ._mt10_xxx），
+          // 全局工具类因此失效。现由 main.tsx 统一 import 一次，真正全局生效。
+          // 如需在组件 less 中共享变量/mixin，新建只含变量或 mixin 的文件再在 additionalData 中注入。
         },
         scss: {
-          additionalData: `
-            @use "sass" as *;
-            @use "sass/global.scss" as *;
-          `
+          // 仅注入不产出 CSS 的 mixins/utils（sass → src/assets/sass/_index.scss）
+          // 注意：src/assets/sass/global.scss 是全局样式的「二选一」scss 备选，当前项目走 less（见 src/main.tsx 的 global.less），
+          // 它没有被任何文件 import，属有意为之——切勿在此处 additionalData 或 main.tsx 里再引它，
+          // 否则会与 global.less 产生第二份全局样式。
+          additionalData: `@use "sass" as *;`
         }
       }
     },
