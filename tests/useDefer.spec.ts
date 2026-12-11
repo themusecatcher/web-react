@@ -81,6 +81,17 @@ describe('useDefer', () => {
     expect(hook.defer(3)).toBe(false)
   })
 
+  it('total 为 0 / 负数 / NaN / Infinity 时不调度帧', async () => {
+    for (const total of [0, -3, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const hook = await mountHook(total)
+      // Infinity 是唯一危险的取值：若直接参与比较会恒真，rAF 链永不终止
+      expect(pending).toHaveLength(0)
+      await flushFrame()
+      expect(hook.defer(1)).toBe(false)
+      await hook.unmount()
+    }
+  })
+
   it('每触发一帧解锁一个任务，帧数不被 rAF 句柄污染', async () => {
     const hook = await mountHook(3)
     await flushFrame()
@@ -109,7 +120,7 @@ describe('useDefer', () => {
     expect(hook.defer(2)).toBe(false)
   })
 
-  it('total 变化时重新从第 0 帧开始计数', async () => {
+  it('total 变大时从当前进度续跑，不重置已解锁内容', async () => {
     const holder: { defer: (n: number) => boolean } = { defer: () => false }
     function Comp(props: { total: number }) {
       holder.defer = useDefer(props.total)
@@ -124,16 +135,18 @@ describe('useDefer', () => {
     await flushFrame()
     await flushFrame()
     expect(holder.defer(2)).toBe(true)
-    // total 增大后重新计数，解锁状态随之重置
+    // total 增大：已解锁的 2 条必须保持可见，只继续解锁新增部分
     await act(async () => {
       root.render(createElement(Comp, { total: 4 }))
     })
+    expect(holder.defer(2)).toBe(true)
     expect(holder.defer(3)).toBe(false)
     await flushFrame()
-    await flushFrame()
+    // 旧实现会在这里把进度重置为 1（已渲染内容整片消失），续跑实现应保持在 3
     expect(holder.defer(2)).toBe(true)
-    await flushFrame()
     expect(holder.defer(3)).toBe(true)
+    await flushFrame()
+    expect(holder.defer(4)).toBe(true)
     await act(async () => {
       root.unmount()
     })
