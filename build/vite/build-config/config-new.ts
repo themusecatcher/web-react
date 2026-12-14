@@ -98,6 +98,8 @@ export function createNewBuildConfig(isBuild: boolean): BuildOptions {
         // 注意：Vite 7 的 manualChunks 对象形式 { 'group-user': ['./src/views/UserDetails', ...] } 在此不可用，
         // codeSplitting.groups 只接受数组，靠 test（string / RegExp / 函数，省略时匹配所有模块）匹配模块 id，
         // 故改为按页面文件路径圈定；name 也可写成函数 (id) => string | null，返回 null 表示该模块不归此组。
+        // id 为 Rolldown 模块标识：文件模块是 resolve 后的绝对路径（Windows 用 `\`，故下方先归一为 `/`），
+        // 派生模块可能带 ?raw/?url 等查询串（不被 endsWith 命中属预期）。
         // {
         //   name: 'group-user',
         //   test: (id) => ['UserDetails', 'UserDashboard'].some((name) =>
